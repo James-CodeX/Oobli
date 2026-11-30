@@ -27,6 +27,7 @@ describe('landing page', () => {
     expect(screen.getByText('Scan apps with Play Protect')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /open source/ }));
     expect(screen.getByRole('link', { name: 'GitHub' }).getAttribute('href')).toBe('https://github.com/James-CodeX/Oobli');
+    expect(screen.getByRole('link', { name: 'James-CodeX' }).getAttribute('href')).toBe('https://github.com/James-CodeX');
   });
 
   it('shows example merchants when a category is tapped', () => {
