@@ -24,7 +24,10 @@ export function Footer() {
       <div className="container footer-grid">
         <div className="footer-brand">
           <Logo size={36} />
-          <p>Your AI money companion for M-Pesa and bank SMS. Made with ❤️ in Nairobi.</p>
+          <p>
+            Your AI money companion for M-Pesa and bank SMS. Made with ❤️ by{' '}
+            <a href="https://github.com/James-CodeX" target="_blank" rel="noopener noreferrer">James-CodeX</a>.
+          </p>
         </div>
         <div>
           <h4>Product</h4>
