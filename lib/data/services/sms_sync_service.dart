@@ -43,35 +43,42 @@ class SmsSyncService {
   final TransactionCategorizer _categorizer;
   final TransactionRepository _repository;
 
-  static final _moneyWords = RegExp(
-    r'(ksh|kes)\s?[\d,]+.*(debited|credited|sent|paid|received|withdrawn|purchase|'
-    r'transferred|deposited|payment)|(debited|credited|sent|paid|received|withdrawn|purchase|'
-    r'transferred|deposited|payment).*(ksh|kes)\s?[\d,]+',
-    caseSensitive: false,
-  );
+  /// Bumped when the reader learns new senders, so the next sync looks back
+  /// further once to import their older messages (see [sync]'s `catchUpSince`).
+  static const readerVersion = 2;
 
+  /// Reads messages since [since] and saves the new transactions.
+  ///
+  /// [catchUpSince] reaches further back, for senders the previous reader
+  /// skipped. [known] holds fingerprints already saved: those are dropped
+  /// before categorising, so overlapping syncs cost no AI calls.
   Future<SyncResult> sync({
     required String userId,
     required DateTime since,
     required Map<String, TxCategory> rules,
     String? ownerName,
     double? bigAmount,
+    DateTime? catchUpSince,
+    Set<String> known = const {},
   }) async {
-    final messages = await _inbox.readFinancialMessages(since: since);
+    final from = catchUpSince != null && catchUpSince.isBefore(since) ? catchUpSince : since;
+    final messages = await _inbox.readFinancialMessages(since: from);
     final parsed = <ParsedTransaction>[];
     final needsAi = <SmsMessage>[];
 
     for (final sms in messages) {
-      if (!FinancialSenders.isFinancial(sms.sender)) continue;
+      if (!FinancialSenders.accepts(sms.sender, sms.body)) continue;
+      // Older than the normal window: only senders the old reader missed.
+      if (sms.receivedAt.isBefore(since) && FinancialSenders.readBefore(sms.sender)) continue;
       final isMpesa = FinancialSenders.isMpesa(sms.sender);
-      // Bank offers and notices: nothing to record, and no AI call.
+      // Offers, reminders and notices: nothing to record, and no AI call.
       if (!isMpesa && BankParser.isNoise(sms)) continue;
-      final p = isMpesa ? MpesaParser.parse(sms) : BankParser.parse(sms);
-      if (p != null) {
-        parsed.add(p);
+      final found = isMpesa ? [?MpesaParser.parse(sms)] : BankParser.parseAll(sms);
+      if (found.isNotEmpty) {
+        parsed.addAll(found);
         continue;
       }
-      if (_moneyWords.hasMatch(sms.body)) needsAi.add(sms);
+      if (BankParser.mayBeMoney(sms.body)) needsAi.add(sms);
     }
 
     if (needsAi.isNotEmpty) parsed.addAll(await _parseWithAi(needsAi));
@@ -80,8 +87,10 @@ class SmsSyncService {
     // send two messages for one payment: keep one, preferably with a code.
     final unique = <String, ParsedTransaction>{};
     for (final p in parsed) {
+      final fp = transactionFingerprint(p);
+      if (known.contains(fp)) continue;
       unique.update(
-        transactionFingerprint(p),
+        fp,
         (kept) => kept.reference == null && p.reference != null ? p : kept,
         ifAbsent: () => p,
       );

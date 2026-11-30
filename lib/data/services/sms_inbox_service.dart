@@ -10,8 +10,10 @@ import 'sms_parser.dart';
 final smsInboxServiceProvider = Provider<SmsInboxService>((ref) => SmsInboxService());
 
 /// Reads financial SMS from the Android inbox through a platform channel
-/// (see MainActivity.kt). Only messages from known financial senders are
-/// returned; personal conversations never leave the native layer.
+/// (see MainActivity.kt). Only messages from money services are returned:
+/// known senders, and other business senders whose message has an amount in
+/// it. Messages from phone numbers (personal chats) never leave the native
+/// layer.
 class SmsInboxService {
   static const _channel = MethodChannel('com.oobli.oobli/sms');
 
@@ -38,7 +40,9 @@ class SmsInboxService {
     try {
       final raw = await _channel.invokeListMethod<Map<Object?, Object?>>('readInbox', {
         'since': since.millisecondsSinceEpoch,
-        'senders': FinancialSenders.all,
+        'senders': FinancialSenders.patterns,
+        'excluded': FinancialSenders.excluded,
+        'anyWithAmount': true,
         'limit': limit,
       });
       return [

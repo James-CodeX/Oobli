@@ -109,12 +109,13 @@ void main() {
 
   group('FinancialSenders', () {
     test('matches M-Pesa and banks, rejects people', () {
-      expect(FinancialSenders.isFinancial('MPESA'), isTrue);
-      expect(FinancialSenders.isFinancial('M-PESA'), isTrue);
-      expect(FinancialSenders.isFinancial('Equity Bank'), isTrue);
-      expect(FinancialSenders.isFinancial('KCB'), isTrue);
-      expect(FinancialSenders.isFinancial('+254712345678'), isFalse);
-      expect(FinancialSenders.isFinancial('Mum'), isFalse);
+      bool reads(String sender) => FinancialSenders.accepts(sender, 'See you at 5');
+      expect(reads('MPESA'), isTrue);
+      expect(reads('M-PESA'), isTrue);
+      expect(reads('Equity Bank'), isTrue);
+      expect(reads('KCB'), isTrue);
+      expect(reads('+254712345678'), isFalse);
+      expect(reads('Mum'), isFalse);
     });
   });
 

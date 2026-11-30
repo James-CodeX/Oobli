@@ -24,8 +24,10 @@ class MainActivity : FlutterActivity() {
                 "readInbox" -> {
                     val since = call.argument<Number>("since")?.toLong() ?: 0L
                     val senders = call.argument<List<String>>("senders").orEmpty()
+                    val excluded = call.argument<List<String>>("excluded").orEmpty()
+                    val anyWithAmount = call.argument<Boolean>("anyWithAmount") ?: false
                     val limit = call.argument<Number>("limit")?.toInt() ?: 3000
-                    readInbox(since, senders, limit, result)
+                    readInbox(since, senders, excluded, anyWithAmount, limit, result)
                 }
                 else -> result.notImplemented()
             }
@@ -71,18 +73,30 @@ class MainActivity : FlutterActivity() {
     }
 
     /**
-     * Reads inbox SMS newer than [since] whose sender matches one of [senders]
-     * (normalised, case-insensitive). Runs off the main thread; personal
-     * messages are dropped here and never cross into Dart.
+     * Reads inbox SMS newer than [since] from money services: senders matching
+     * one of [senders] (normalised; a leading `=` means the whole id), and, when
+     * [anyWithAmount] is set, any other business sender whose message has a
+     * KES amount in it. Senders matching [excluded] are skipped. Messages from
+     * phone numbers (personal chats) are dropped here and never cross into
+     * Dart. Runs off the main thread.
      */
-    private fun readInbox(since: Long, senders: List<String>, limit: Int, result: MethodChannel.Result) {
+    private fun readInbox(
+        since: Long,
+        senders: List<String>,
+        excluded: List<String>,
+        anyWithAmount: Boolean,
+        limit: Int,
+        result: MethodChannel.Result,
+    ) {
         if (checkSelfPermission(Manifest.permission.READ_SMS) != PackageManager.PERMISSION_GRANTED) {
             result.error("PERMISSION_DENIED", "READ_SMS permission not granted", null)
             return
         }
         executor.execute {
             try {
-                val patterns = senders.map { normalise(it) }.filter { it.isNotEmpty() }
+                val exact = senders.filter { it.startsWith("=") }.map { normalise(it) }.filter { it.isNotEmpty() }.toSet()
+                val patterns = senders.filterNot { it.startsWith("=") }.map { normalise(it) }.filter { it.isNotEmpty() }
+                val skip = excluded.map { normalise(it) }.filter { it.isNotEmpty() }
                 val out = ArrayList<Map<String, Any>>()
                 contentResolver.query(
                     Telephony.Sms.Inbox.CONTENT_URI,
@@ -97,14 +111,17 @@ class MainActivity : FlutterActivity() {
                     val dateCol = cursor.getColumnIndexOrThrow(Telephony.Sms.DATE)
                     while (cursor.moveToNext() && out.size < limit) {
                         val address = cursor.getString(addressCol) ?: continue
+                        if (PHONE.matches(address.replace(SEPARATORS, ""))) continue
                         val normalised = normalise(address)
-                        val isFinancial = patterns.any { p -> if (p == "mpesa") normalised == p else normalised.contains(p) }
-                        if (!isFinancial) continue
+                        if (normalised.isEmpty() || skip.any { normalised.contains(it) }) continue
+                        val body = cursor.getString(bodyCol) ?: ""
+                        val known = normalised in exact || patterns.any { normalised.contains(it) }
+                        if (!known && !(anyWithAmount && AMOUNT.containsMatchIn(body))) continue
                         out.add(
                             mapOf(
                                 "id" to cursor.getLong(idCol).toString(),
                                 "address" to address,
-                                "body" to (cursor.getString(bodyCol) ?: ""),
+                                "body" to body,
                                 "date" to cursor.getLong(dateCol),
                             ),
                         )
@@ -127,5 +144,10 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val CHANNEL = "com.oobli.oobli/sms"
         private const val UPDATE_CHANNEL = "com.oobli.oobli/update"
+
+        /** A phone number: a person, never a money service. */
+        private val PHONE = Regex("^\\d{7,}$")
+        private val SEPARATORS = Regex("[\\s+()-]")
+        private val AMOUNT = Regex("\\b(?:kes|kshs?)\\.?\\s?\\d", RegexOption.IGNORE_CASE)
     }
 }

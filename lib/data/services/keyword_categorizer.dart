@@ -4,6 +4,11 @@ import '../models/transaction.dart';
 /// Fast, offline category guesses for well-known Kenyan merchants. Anything
 /// this cannot place confidently is left for the AI categoriser.
 abstract final class KeywordCategorizer {
+  /// Loan apps and lenders.
+  static const _lenders = r'fuliza|kcb m-?pesa|\btala\b|\bbranch\b|zenka|okash|hustler fund|timiza|zidisha|'
+      r'\bi-?pesa\b|\bo-?pesa\b|kashway|\bharaka\b|berry credit|m-?kopa|watu credit|\bmogo\b|'
+      r'platinum credit|letshego|okolea|stawika|lipa later';
+
   static final _rules = <TxCategory, RegExp>{
     TxCategory.groceries: _r(r'naivas|carrefour|quick ?mart|chandarana|magunas|cleanshelf|'
         r'uchumi|eastmatt|mama mboga|greengrocer|grocer|butchery|supermarket|mini ?mart|'
@@ -27,8 +32,7 @@ abstract final class KeywordCategorizer {
     TxCategory.education: _r(r'school|academy|college|university|\bhelb\b|tuition|kcse'),
     TxCategory.savings: _r(r'm-?shwari|m-?mali|money market|\bmmf\b|ziidi|cic asset|'
         r'\bsacco\b|britam unit'),
-    TxCategory.debt: _r(r'fuliza|kcb m-?pesa|\btala\b|\bbranch\b|zenka|okash|hustler fund|'
-        r'\bloan\b'),
+    TxCategory.debt: _r('$_lenders|\\bloan\\b'),
     TxCategory.airtime: _r(r'airtime|bundles?|safaricom data'),
   };
 
@@ -38,9 +42,9 @@ abstract final class KeywordCategorizer {
   static final _bank = _r(r'\bbank\b|\bequity\b|\bkcb\b(?! ?m-?pesa)|co-?op(erative)?|\bncba\b|'
       r'\babsa\b|stanbic|stan ?chart|standard chartered|\bi ?& ?m\b|\bdtb\b|diamond trust|'
       r'family bank|sidian|\bhf ?group\b|housing finance|gulf african|\bnbk\b|\bboa\b|'
-      r'credit bank|\bloop\b|pesalink|prime bank|\bpostbank\b');
-  static final _loanIn = _r(r'fuliza|kcb m-?pesa|\btala\b|\bbranch\b|zenka|okash|hustler fund|'
-      r'\bloan\b|m-?shwari loan');
+      r'credit bank|\bloop\b|pesalink|prime bank|\bpostbank\b|microfinance|\bmfb\b|faulu|\bkwft\b|'
+      r'kenya women|\bsmep\b|rafiki|caritas|sumac|\blolc\b|musoni|ecobank|gt ?bank|\buba\b');
+  static final _loanIn = _r('$_lenders|\\bloan\\b|m-?shwari loan');
   static final _savingsIn = _r(r'm-?shwari|m-?mali|money market|\bmmf\b|ziidi|\bsacco\b');
   static final _bulk = _r(r'bulk|b2c|disburse');
 

@@ -131,10 +131,11 @@ export async function parseSms(gemini, body) {
     receivedAt: clip(m.receivedAt, 40),
   }));
 
-  const input = `Extract financial transactions from these Kenyan SMS alerts (M-Pesa and banks).
+  const input = `Extract financial transactions from these Kenyan SMS alerts (M-Pesa, banks, SACCOs, microfinance, loan apps, wallets, billers).
 For each message decide if it records a completed money movement for the account owner.
-Ignore OTPs, promotions, failed transactions, balance enquiries, loan limits and offers, and service notices (isTransaction=false).
+Ignore OTPs, promotions, failed or pending transactions, balance enquiries, loan limits and offers, repayment reminders, and service notices (isTransaction=false).
 If two messages confirm the same payment (e.g. a "request received" and a "payment received" for one loan repayment), only one is a transaction.
+A biller or lender confirming it received the owner's payment ("your account has been credited", "we have received your payment") is money "out" for the owner.
 - amount: positive number in KES (no fees).
 - direction: from the account owner's side. "out" for money leaving them (a loan repayment the bank "received" is "out"), "in" for money they received (a loan paid to them is "in").
 - merchant: who was paid or who paid (clean name).

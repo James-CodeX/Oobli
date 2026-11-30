@@ -691,17 +691,22 @@ class SmsSyncController extends Notifier<SyncState> {
     state = const SyncState(phase: SyncPhase.syncing);
     try {
       // Re-read a day of overlap; duplicates are dropped by fingerprint.
-      final since = profile.lastSmsSyncAt?.subtract(const Duration(days: 1)) ??
-          DateTime.now().subtract(AppConfig.initialSmsLookback);
+      final firstLook = DateTime.now().subtract(AppConfig.initialSmsLookback);
+      final since = profile.lastSmsSyncAt?.subtract(const Duration(days: 1)) ?? firstLook;
+      // The reader learned new senders since the last sync: fetch their
+      // older messages once.
+      final catchUp = profile.lastSmsSyncAt != null && profile.smsReaderVersion < SmsSyncService.readerVersion;
       final rules = await ref.read(merchantRulesProvider.future);
+      final transactions = ref.read(transactionsProvider.notifier);
       final result = await ref.read(smsSyncServiceProvider).sync(
             userId: profile.id,
             since: since,
+            catchUpSince: catchUp ? firstLook : null,
             rules: rules,
             ownerName: profile.name,
             bigAmount: ref.read(bigAmountProvider),
+            known: {for (final t in transactions._current) t.fingerprint},
           );
-      final transactions = ref.read(transactionsProvider.notifier);
       transactions._merge(result.added);
       if (result.added.isNotEmpty) {
         await transactions.markReviewed([for (final t in result.added) if (t.aiCategorized) t.id]);
@@ -713,7 +718,11 @@ class SmsSyncController extends Notifier<SyncState> {
       final added = result.added.where((t) => kept.contains(t.id)).length;
       if (added > 0) unawaited(transactions.autoSort());
       await ref.read(authControllerProvider.notifier).updateProfile(
-            (p) => p.copyWith(smsSyncEnabled: true, lastSmsSyncAt: DateTime.now()),
+            (p) => p.copyWith(
+              smsSyncEnabled: true,
+              lastSmsSyncAt: DateTime.now(),
+              smsReaderVersion: SmsSyncService.readerVersion,
+            ),
           );
       state = SyncState(phase: SyncPhase.done, added: added, merged: merged);
       return added;

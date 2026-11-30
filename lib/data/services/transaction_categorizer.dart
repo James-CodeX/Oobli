@@ -119,23 +119,24 @@ class TransactionCategorizer {
     return results.cast<Transaction>();
   }
 
-  /// Indexes of M-Pesa sends and the bank credits that carry their M-Pesa
-  /// reference ("received in a/c ... M-PESA Ref X"): the user topping up
-  /// their own account. See also [MoneyMoves.provenOwn].
+  /// Indexes of M-Pesa messages and bank messages that carry the same M-Pesa
+  /// code with the money going opposite ways: the user moving their own money
+  /// between M-Pesa and their account (a top-up, or a bank-to-M-Pesa
+  /// transfer). See also [MoneyMoves.explained].
   static Set<int> _sameReference(List<ParsedTransaction> items) {
-    final credits = <String, int>{
-      for (var i = 0; i < items.length; i++)
-        if (items[i].source == TxSource.bank &&
-            items[i].isIncoming &&
-            items[i].category == TxCategory.ownTransfer &&
-            items[i].reference != null)
-          items[i].reference!: i,
-    };
+    final bank = <String, List<int>>{};
+    for (var i = 0; i < items.length; i++) {
+      final ref = items[i].reference;
+      if (items[i].source == TxSource.bank && ref != null) (bank[ref] ??= []).add(i);
+    }
     final out = <int>{};
     for (var i = 0; i < items.length; i++) {
       final p = items[i];
-      final credit = credits[p.reference];
-      if (credit != null && p.source == TxSource.mpesa && !p.isIncoming) out.addAll([i, credit]);
+      if (p.source != TxSource.mpesa) continue;
+      for (final j in bank[p.reference] ?? const <int>[]) {
+        final q = items[j];
+        if (q.direction != p.direction && (q.amount - p.amount).abs() < 0.5) out.addAll([i, j]);
+      }
     }
     return out;
   }

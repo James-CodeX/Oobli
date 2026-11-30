@@ -31,6 +31,7 @@ class UserProfile {
     this.onboardingComplete = false,
     this.smsSyncEnabled = false,
     this.lastSmsSyncAt,
+    this.smsReaderVersion = 1,
     this.focus,
     this.monthlyIncome,
     this.insightsEnabled = true,
@@ -45,6 +46,9 @@ class UserProfile {
   final bool onboardingComplete;
   final bool smsSyncEnabled;
   final DateTime? lastSmsSyncAt;
+
+  /// Which version of the SMS reader last imported this user's messages.
+  final int smsReaderVersion;
   final FocusGoal? focus;
   final double? monthlyIncome;
   final bool insightsEnabled;
@@ -72,6 +76,7 @@ class UserProfile {
         lastSmsSyncAt: prefs['lastSmsSyncAt'] == null
             ? null
             : DateTime.tryParse(prefs['lastSmsSyncAt'] as String)?.toLocal(),
+        smsReaderVersion: (prefs['smsReaderVersion'] as num?)?.toInt() ?? 1,
         focus: FocusGoal.fromKey(prefs['focus'] as String?),
         monthlyIncome: (prefs['monthlyIncome'] as num?)?.toDouble(),
         insightsEnabled: prefs['insightsEnabled'] as bool? ?? true,
@@ -83,6 +88,7 @@ class UserProfile {
         'onboardingComplete': onboardingComplete,
         'smsSyncEnabled': smsSyncEnabled,
         'lastSmsSyncAt': lastSmsSyncAt?.toUtc().toIso8601String(),
+        'smsReaderVersion': smsReaderVersion,
         'focus': focus?.key,
         'monthlyIncome': monthlyIncome,
         'insightsEnabled': insightsEnabled,
@@ -119,6 +125,7 @@ class UserProfile {
     bool? onboardingComplete,
     bool? smsSyncEnabled,
     DateTime? lastSmsSyncAt,
+    int? smsReaderVersion,
     FocusGoal? focus,
     double? monthlyIncome,
     bool? insightsEnabled,
@@ -133,6 +140,7 @@ class UserProfile {
         onboardingComplete: onboardingComplete ?? this.onboardingComplete,
         smsSyncEnabled: smsSyncEnabled ?? this.smsSyncEnabled,
         lastSmsSyncAt: lastSmsSyncAt ?? this.lastSmsSyncAt,
+        smsReaderVersion: smsReaderVersion ?? this.smsReaderVersion,
         focus: focus ?? this.focus,
         monthlyIncome: monthlyIncome ?? this.monthlyIncome,
         insightsEnabled: insightsEnabled ?? this.insightsEnabled,

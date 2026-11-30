@@ -30,7 +30,8 @@ So I built the app I wanted. Oobli reads the money messages already on my phone,
 
 ## What it does
 
-- **Reads your money SMS.** M-Pesa (Tills, Paybills, Pochi la Biashara, Send Money, Fuliza, M-Shwari) and bank messages are parsed **on the phone**. Only messages from financial senders are read; personal chats are never touched.
+- **Reads your money SMS.** M-Pesa (Tills, Paybills, Pochi la Biashara, Send Money, Fuliza, M-Shwari), banks, SACCOs, microfinance, loan apps and mobile wallets. Common wordings are parsed **on the phone**; only unusual ones go to the AI. Messages from phone numbers (personal chats) are never touched.
+- **Counts each payment once.** When M-Pesa and a bank, lender or biller both text about one payment, Oobli keeps one record. Money moved between your own M-Pesa and bank shows as an own transfer, not spending and income.
 - **Sorts automatically, and learns.** Your own corrections come first, then offline keyword rules, then AI for whatever is left. Correct a merchant once and Oobli remembers it.
 - **Quick sort.** Anything Oobli isn't sure about goes into a queue you clear with one tap per transaction. It also offers to file similar merchants the same way.
 - **Oobli says…** A home screen that tells you how today compares with a usual day, what went out, and where it went.
@@ -53,7 +54,7 @@ Oobli is **Android only** for now (see [iOS](#ios) for why, and how a port could
 
 ```
 Flutter app (Android)                         Appwrite (backend)
-├─ SMS inbox (Kotlin channel, financial       ├─ Auth: email/password
+├─ SMS inbox (Kotlin channel, money           ├─ Auth: email/password
 │  senders only) → on-device parser →         ├─ TablesDB "oobli" (row-level security, per user)
 │  rules → categoriser                        │    transactions · merchant_rules · plans · goals
 ├─ Offline-first store + upload queue         └─ Function "oobli-ai" (Node 22)
@@ -234,7 +235,7 @@ Signing uses the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE
 
 ## Contributing
 
-Issues and pull requests are welcome: new bank message formats, an iOS import path, other AI providers, translations, design polish. Please run `flutter analyze` and `flutter test` before opening a pull request, and update goldens when you change a screen.
+Issues and pull requests are welcome: new bank message formats (senders live in `lib/data/services/financial_senders.dart`, wordings in `BankParser` in `sms_parser.dart`), an iOS import path, other AI providers, translations, design polish. Please run `flutter analyze` and `flutter test` before opening a pull request, and update goldens when you change a screen.
 
 ## License
 

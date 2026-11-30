@@ -27,7 +27,7 @@ const FAQ = [
     </>,
   ],
   ['Do I have to give Oobli my bank or M-Pesa PIN?', 'Never. Oobli only reads the confirmation SMS that M-Pesa and your bank already send you. It cannot move money.'],
-  ['Which messages does Oobli read?', 'Only messages from financial senders such as MPESA and bank short codes. Chats from people are skipped on your phone and never uploaded.'],
+  ['Which messages does Oobli read?', 'Only messages from money services: MPESA, banks, SACCOs, microfinance, loan apps and mobile wallets. Chats from people are skipped on your phone and never uploaded.'],
   ['What does the AI do?', 'It sorts transactions the rules could not place, writes your "Oobli says…" nudges, drafts Oobli Plans and your monthly Wrapped. You can correct any category and Oobli learns from it.'],
   [
     'Is Oobli open source?',

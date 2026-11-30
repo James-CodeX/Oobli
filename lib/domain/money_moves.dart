@@ -85,9 +85,11 @@ abstract final class MoneyMoves {
   /// M-Pesa payments that a bank's own message explains, with their fixed
   /// copies. Only unconfirmed transactions change.
   ///
-  /// * A bank credit that carries an M-Pesa send's reference ("received in
-  ///   a/c ... M-PESA Ref X") proves the user topped up their own account:
-  ///   both are own transfers, and certain. Without a shared reference, the
+  /// * A bank message and an M-Pesa message with the same M-Pesa code and
+  ///   the money going opposite ways ("received in a/c ... M-PESA Ref X", or
+  ///   "Bank to M-PESA transfer ... M-PESA Ref ID X") prove the user moved
+  ///   their own money: both are own transfers, and certain. Without a shared
+  ///   reference, for a top-up, the
   ///   same amount minutes apart, with the M-Pesa side naming the bank, is
   ///   just as clear.
   /// * A bank loan repayment with a same-amount M-Pesa payment to that bank
@@ -97,17 +99,20 @@ abstract final class MoneyMoves {
   static List<Transaction> explained(Iterable<Transaction> transactions) {
     final all = transactions.toList();
     final changed = <String, Transaction>{};
-    final sends = {
-      for (final t in all)
-        if (t.source == TxSource.mpesa && t.isOutgoing && t.reference != null) t.reference!: t,
-    };
-    for (final credit in all) {
-      if (credit.source != TxSource.bank || credit.isOutgoing || credit.category != TxCategory.ownTransfer) continue;
-      final send = sends[credit.reference];
-      if (send == null) continue;
-      for (final t in [credit, send]) {
-        if (!t.confirmed) {
-          changed[t.id] = t.copyWith(category: TxCategory.ownTransfer, aiCategorized: false, confirmed: true);
+    // The same M-Pesa code on an M-Pesa message and a bank message, money
+    // going opposite ways: own money moving between M-Pesa and the bank.
+    final mpesa = <String, List<Transaction>>{};
+    for (final t in all) {
+      if (t.source == TxSource.mpesa && t.reference != null) (mpesa[t.reference!] ??= []).add(t);
+    }
+    for (final b in all) {
+      if (b.source != TxSource.bank || b.reference == null) continue;
+      for (final m in mpesa[b.reference] ?? const <Transaction>[]) {
+        if (m.direction == b.direction || (m.amount - b.amount).abs() >= 0.5) continue;
+        for (final t in [b, m]) {
+          if (!t.confirmed) {
+            changed[t.id] = t.copyWith(category: TxCategory.ownTransfer, aiCategorized: false, confirmed: true);
+          }
         }
       }
     }

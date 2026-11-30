@@ -7,7 +7,7 @@ import './styles.css';
 const sections = [
   { id: 'summary', title: 'Summary', body: (
     <ul className="checks">
-      <li>Oobli only reads SMS from financial senders (like M-Pesa and banks). Everything else is skipped on your phone.</li>
+      <li>Oobli only reads SMS from money services (like M-Pesa, banks, SACCOs, microfinance, loan apps and mobile wallets). Messages from phone numbers, which means your personal chats, are skipped on your phone.</li>
       <li>We store your transactions so you can see them on any device, locked to your account.</li>
       <li>We never sell your data and we don't show ads.</li>
       <li>You can ask us to delete everything at any time.</li>
@@ -16,7 +16,7 @@ const sections = [
   { id: 'collect', title: 'What we collect', body: (
     <>
       <p><b>Account details:</b> your name, email address and password (stored as a secure hash by our backend provider), plus app settings such as your monthly income estimate, focus goal and theme.</p>
-      <p><b>Financial SMS:</b> with your permission, the app reads your SMS inbox <b>on your phone</b> and keeps only messages from known financial senders. From each one it extracts the amount, direction (in or out), merchant or sender name, M-Pesa product, date, reference code and balance. The text of that financial message is saved with the transaction so you can check it later. Personal conversations are never read into the app or uploaded.</p>
+      <p><b>Financial SMS:</b> with your permission, the app reads your SMS inbox <b>on your phone</b> and keeps only messages from money services: known senders such as M-Pesa, banks, SACCOs, microfinance, loan apps and mobile wallets, and other business senders whose message records money moving in or out of an account, wallet or loan. Messages from phone numbers are skipped, and business messages that don't record money moving (offers, reminders, one-time codes) are dropped on your phone. From each one it extracts the amount, direction (in or out), merchant or sender name, M-Pesa product, date, reference code and balance. The text of that financial message is saved with the transaction so you can check it later. Personal conversations are never read into the app or uploaded.</p>
       <p><b>Things you add:</b> manual transactions, notes, category corrections, plans and savings goals.</p>
       <p><b>Technical data:</b> basic logs (such as error messages and request times) needed to keep the Service secure and working.</p>
     </>
